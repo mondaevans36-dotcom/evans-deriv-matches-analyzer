@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evans Deriv Matches Analyzer</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 15px;
+    background: #080e1b;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    text-align: center;
+    padding: 18px;
+    background: #14223a;
+    border-radius: 12px;
+}
+
+h1 {
+    color: #00e6a0;
+    font-size: 23px;
+}
+
+.subtitle {
+    color: #aab9cc;
+}
+
+.panel {
+    background: #14223a;
+    padding: 15px;
+    border-radius: 12px;
+    margin-top: 15px;
+}
+
+button, select {
+    padding: 12px;
+    border: none;
+    border-radius: 7px;
+    background: #087e67;
+    color: white;
+    margin: 4px;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: .5;
+}
+
+.status {
+    color: #ffcc55;
+    font-weight: bold;
+}
+
+.market-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 9px;
+}
+
+.market {
+    background: #202f49;
+    padding: 12px;
+    border-radius: 9px;
+}
+
+.market strong {
+    color: #00e6a0;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 13px;
+}
+
+th, td {
+    padding: 10px 5px;
+    text-align: center;
+    border-bottom: 1px solid #34445d;
+}
+
+th {
+    color: #00e6a0;
+}
+
+.good {
+    color: #00e6a0;
+}
+
+.bad {
+    color: #ff6464;
+}
+
+.warning {
+    color: #ffcc55;
+}
+
+.signal {
+    font-size: 19px;
+    font-weight: bold;
+    padding: 12px;
+    background: #202f49;
+    border-radius: 8px;
+}
+
+.small {
+    color: #aab9cc;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+footer {
+    text-align: center;
+    margin-top: 25px;
+    color: #8798ad;
+    font-size: 12px;
+}
+
+@media(max-width: 380px) {
+    .market-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>EVANS DERIV MATCHES ANALYZER</h1>
+    <div class="subtitle">
+        Advanced Digit Statistics & Research
+    </div>
+</header>
+
+<div class="panel">
+    <h3>Connection</h3>
+    <div id="connection" class="status">
+        DISCONNECTED
+    </div>
+    <button id="connectBtn" onclick="connect()">
+        CONNECT TO DERIV
+    </button>
+    <button onclick="disconnect()">
+        DISCONNECT
+    </button>
+</div>
+
+<div class="panel">
+    <h3>Select Volatility Market</h3>
+    <select id="marketSelect" onchange="showMarket()">
+        <option value="R_10">Volatility 10</option>
+        <option value="1HZ10V">Volatility 10 (1s)</option>
+        <option value="R_25">Volatility 25</option>
+        <option value="1HZ25V">Volatility 25 (1s)</option>
+        <option value="R_50">Volatility 50</option>
+        <option value="1HZ50V">Volatility 50 (1s)</option>
+        <option value="R_75">Volatility 75</option>
+        <option value="1HZ75V">Volatility 75 (1s)</option>
+        <option value="R_100">Volatility 100</option>
+        <option value="1HZ100V">Volatility 100 (1s)</option>
+    </select>
+</div>
+
+<div class="panel">
+    <h3>Live Market Monitoring</h3>
+    <div class="market-grid" id="markets"></div>
+</div>
+
+<div class="panel">
+    <h3>Last Digit Analysis</h3>
+
+    <p class="small">
+        Number of recent ticks to examine:
+    </p>
+
+    <select id="sampleSize" onchange="showMarket()">
+        <option value="50">50 ticks</option>
+        <option value="100">100 ticks</option>
+        <option value="500" selected>500 ticks</option>
+    </select>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Digit</th>
+                <th>Count</th>
+                <th>Frequency</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody id="digitTable"></tbody>
+    </table>
+</div>
+
+<div class="panel">
+    <h3>Matches Expiry Comparison</h3>
+
+    <p class="small">
+        Historical forward-match testing.
+        Each expiry is evaluated separately.
+    </p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Expiry</th>
+                <th>Digit</th>
+                <th>Tests</th>
+                <th>Hit rate</th>
+            </tr>
+        </thead>
+        <tbody id="expiryTable"></tbody>
+    </table>
+</div>
+
+<div class="panel">
+    <h3>Best Statistical Candidate</h3>
+
+    <div id="signal" class="signal warning">
+        WAITING FOR DATA
+    </div>
+
+    <p id="signalDetails" class="small">
+        Collecting market ticks.
+    </p>
+</div>
+
+<div class="panel">
+    <h3>Market Statistics</h3>
+    <p>Latest digit: <strong id="latest">--</strong></p>
+    <p>Ticks collected: <strong id="totalTicks">0</strong></p>
+    <p>Connection: <strong id="marketStatus">Offline</strong></p>
+</div>
+
+<footer>
+    EVANS DERIV MATCHES ANALYZER<br>
+    Statistical research tool - Not an automatic trading bot.
+</footer>
+
+<script>
+
+const APP_ID = 1089;
+
+const symbols = [
+    "R_10",
+    "1HZ10V",
+    "R_25",
+    "1HZ25V",
+    "R_50",
+    "1HZ50V",
+    "R_75",
+    "1HZ75V",
+    "R_100",
+    "1HZ100V"
+];
+
+const expiryPeriods = [1, 2, 3, 5];
+
+let socket = null;
+let connected = false;
+let marketData = {};
+
+symbols.forEach(symbol => {
+    marketData[symbol] = {
+        ticks: [],
+        latest: "--",
+        price: "--"
+    };
+});
+
+function connect() {
+
+    if (connected) return;
+
+    document.getElementById("connection").textContent =
+        "CONNECTING...";
+
+    socket = new WebSocket(
+        `wss://ws.derivws.com/websockets/v3?app_id=${APP_ID}`
+    );
+
+    socket.onopen = function() {
+
+        connected = true;
+
+        document.getElementById("connection").textContent =
+            "CONNECTED";
+
+        document.getElementById("marketStatus").textContent =
+            "Online";
+
+        document.getElementById("connectBtn").disabled = true;
+
+        symbols.forEach(symbol => {
+
+            socket.send(JSON.stringify({
+                ticks: symbol,
+                subscribe: 1
+            }));
+
+        });
+    };
+
+    socket.onmessage = function(event) {
+
+        const response = JSON.parse(event.data);
+
+        if (response.error) {
+            console.error(response.error.message);
+            return;
+        }
+
+        if (response.msg_type !== "tick") return;
+
+        const tick = response.tick;
+        const symbol = tick.symbol;
+
+        if (!marketData[symbol]) return;
+
+        const precision = getPrecision(tick);
+
+        const formattedPrice =
+            Number(tick.quote).toFixed(precision);
+
+        const lastDigit =
+            Number(formattedPrice.slice(-1));
+
+        const data = marketData[symbol];
+
+        data.price = formattedPrice;
+        data.latest = lastDigit;
+
+        data.ticks.push(lastDigit);
+
+        if (data.ticks.length > 2000) {
+            data.ticks.shift();
+        }
+
+        updateMarkets();
+
+        if (symbol === getSelectedMarket()) {
+            showMarket();
+        }
+    };
+
+    socket.onerror = function() {
+        document.getElementById("connection").textContent =
+            "CONNECTION ERROR";
+    };
+
+    socket.onclose = function() {
+
+        connected = false;
+
+        document.getElementById("connection").textContent =
+            "DISCONNECTED";
+
+        document.getElementById("marketStatus").textContent =
+            "Offline";
+
+        document.getElementById("connectBtn").disabled = false;
+    };
+}
+
+function getPrecision(tick) {
+
+    if (tick.pip_size !== undefined) {
+
+        let p = Number(tick.pip_size);
+
+        if (p > 0 && p < 1) {
+            return Math.round(-Math.log10(p));
+        }
+
+        if (Number.isInteger(p) && p >= 0 && p <= 10) {
+            return p;
+        }
+    }
+
+    const quote = String(tick.quote);
+
+    return quote.includes(".") ?
+        quote.split(".")[1].length : 0;
+}
+
+function disconnect() {
+
+    if (socket) {
+        socket.close();
+    }
+}
+
+function getSelectedMarket() {
+
+    return document.getElementById("marketSelect").value;
+}
+
+function updateMarkets() {
+
+    let html = "";
+
+    symbols.forEach(symbol => {
+
+        const data = marketData[symbol];
+
+        html += `
+        <div class="market">
+            <strong>${symbol}</strong>
+            <p>Price: ${data.price}</p>
+            <p>Last digit: ${data.latest}</p>
+            <p>Ticks: ${data.ticks.length}</p>
+        </div>
+        `;
+
+    });
+
+    document.getElementById("markets").innerHTML = html;
+}
+
+function showMarket() {
+
+    const symbol = getSelectedMarket();
+    const data = marketData[symbol];
+
+    const size = Number(
+        document.getElementById("sampleSize").value
+    );
+
+    const ticks = data.ticks.slice(-size);
+
+    document.getElementById("latest").textContent =
+        data.latest;
+
+    document.getElementById("totalTicks").textContent =
+        data.ticks.length;
+
+    let counts = Array(10).fill(0);
+
+    ticks.forEach(digit => counts[digit]++);
+
+    let table = "";
+
+    counts.forEach((count, digit) => {
+
+        const frequency = ticks.length ?
+            (count / ticks.length * 100) : 0;
+
+        let status = "MONITOR";
+
+        if (frequency > 12) {
+            status = "HOT";
+        } else if (frequency < 8 && ticks.length >= 50) {
+            status = "COLD";
+        }
+
+        table += `
+        <tr>
+            <td>${digit}</td>
+            <td>${count}</td>
+            <td>${frequency.toFixed(2)}%</td>
+            <td>${status}</td>
+        </tr>
+        `;
+
+    });
+
+    document.getElementById("digitTable").innerHTML =
+        table;
+
+    analyzeExpiry(ticks);
+
+}
+
+function analyzeExpiry(ticks) {
+
+    let results = [];
+
+    const sampleDigits = Array(10).fill(0);
+
+    ticks.forEach(d => sampleDigits[d]++);
+
+    let best = null;
+
+    expiryPeriods.forEach(expiry => {
+
+        for (let digit = 0; digit <= 9; digit++) {
+
+            let wins = 0;
+            let tests = 0;
+
+            for (
+                let i = 0;
+                i + expiry < ticks.length;
+                i++
+            ) {
+
+                tests++;
+
+                if (ticks[i + expiry] === digit) {
+                    wins++;
+                }
+            }
+
+            const rate = tests ?
+                wins / tests * 100 : 0;
+
+            results.push({
+                expiry,
+                digit,
+                wins,
+                tests,
+                rate
+            });
+
+            if (tests >= 100 && rate > 10 && 
+                (!best || rate > best.rate)) {
+
+                best = {
+                    expiry,
+                    digit,
+                    rate,
+                    tests,
+                    wins
+                };
+            }
+        }
+    });
+
+    results.sort((a, b) => {
+
+        if (a.expiry !== b.expiry) {
+            return a.expiry - b.expiry;
+        }
+
+        return b.rate - a.rate;
+    });
+
+    let html = "";
+
+    expiryPeriods.forEach(expiry => {
+
+        const candidates = results
+            .filter(r => r.expiry === expiry)
+            .sort((a, b) => b.rate - a.rate);
+
+        const r = candidates[0];
+
+        html += `
+        <tr>
+            <td>${expiry} tick(s)</td>
+            <td>${r.digit}</td>
+            <td>${r.tests}</td>
+            <td>${r.rate.toFixed(2)}%</td>
+        </tr>
+        `;
+    });
+
+    document.getElementById("expiryTable").innerHTML =
+        html;
+
+    const signal = document.getElementById("signal");
+    const details = document.getElementById("signalDetails");
+
+    if (!best) {
+
+        signal.textContent = "WAIT - NO QUALIFIED CANDIDATE";
+
+        signal.className = "signal warning";
+
+        details.textContent =
+            "Insufficient historical evidence or no candidate passed the screening threshold.";
+
+        return;
+    }
+
+    signal.textContent =
+        "RESEARCH CANDIDATE: DIGIT " + best.digit;
+
+    signal.className = "signal warning";
+
+    details.textContent =
+        `${best.expiry}-tick expiry | Historical hit rate: ` +
+        `${best.rate.toFixed(2)}% | Tests: ${best.tests}. ` +
+        "This is a historical observation, not a reliable prediction.";
+
+}
+
+updateMarkets();
+
+</script>
+
+</body>
+  </html>
