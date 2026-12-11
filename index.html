@@ -253,7 +253,7 @@ footer {
 
 <script>
 
-const APP_ID = 1089;
+
 
 const symbols = [
     "R_10",
@@ -290,7 +290,8 @@ function connect() {
         "CONNECTING...";
 
     socket = new WebSocket(
-        `wss://ws.derivws.com/websockets/v3?app_id=${APP_ID}`
+    "wss://api.derivws.com/trading/v1/options/ws/public"
+);
     );
 
     socket.onopen = function() {
