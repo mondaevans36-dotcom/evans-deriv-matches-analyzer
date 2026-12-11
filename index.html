@@ -363,18 +363,18 @@ function connect() {
             "CONNECTION ERROR";
     };
 
-    socket.onclose = function() {
+    socket.onclose = function(event) {
+    connected = false;
 
-        connected = false;
+    document.getElementById("connection").textContent =
+        "DISCONNECTED - Code: " + event.code +
+        " Reason: " + (event.reason || "Not provided");
 
-        document.getElementById("connection").textContent =
-            "DISCONNECTED";
+    document.getElementById("marketStatus").textContent =
+        "Offline";
 
-        document.getElementById("marketStatus").textContent =
-            "Offline";
-
-        document.getElementById("connectBtn").disabled = false;
-    };
+    document.getElementById("connectBtn").disabled = false;
+};
 }
 
 function getPrecision(tick) {
